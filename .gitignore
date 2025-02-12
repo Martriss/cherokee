@@ -1,0 +1,13 @@
+# Ignore les fichiers objets (.o)
+*.o
+
+# Ignore les fichiers de compilation générés
+*.out
+*.a
+
+# Ignore les fichiers de sauvegarde de l'éditeur
+*~
+
+# Ignore les dossiers de build générés
+build/
+bin/
