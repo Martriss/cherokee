@@ -5,6 +5,9 @@
 #include <arpa/inet.h>
 #include <pthread.h> 
 #include "server.h"
+#include "http_parser.h"
+
+#define PORT 8080  // Tu peux changer ce port si nécessaire
 
 void *handle_client(void *client_socket) {
     int client_fd = *(int *)client_socket;
@@ -83,3 +86,4 @@ void start_server() {
 
     close(server_fd);
 }
+

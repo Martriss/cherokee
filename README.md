@@ -1,12 +1,12 @@
 
-# Cherokee 
+# Cherokee
 
 ## Table des matières
 1. [Prérequis](#prérequis)
 2. [Installation](#installation)
 3. [Utilisation](#utilisation)
 4. [Architecture du projet](#architecture-du-projet)
-
+5. [Fonctionnalités réalisées](#fonctionnalités-réalisées)
 
 ## Prérequis
 
@@ -70,11 +70,25 @@ cherokee/
 │── main.c               # Fonction principale du serveur
 ├── includes/            # Dossier pour les fichiers d'en-tête
 │   ├── server.h         # Déclarations des fonctions serveur
+│   ├── http_parser.h    # Déclarations des fonctions de parsing HTTP
 ├── src/                 # Dossier pour le code source
 │   ├── server.c         # Code du serveur (création de sockets, gestion de clients)
+│   ├── http_parser.c    # Code pour le parsing des requêtes HTTP
+├── tests/               # Dossier pour les tests
+│   ├── test_http_parser.c # Test pour vérifier le parsing des requêtes HTTP
 ```
 
 ### Fonctionnalités réalisées :
 
 - **Serveur TCP minimal** utilisant `socket()`, `bind()`, `listen()` et `accept()`.
 - **Gestion des requêtes via des threads** avec `pthread` pour permettre une gestion simultanée des clients.
+- **Parsing des requêtes HTTP** :
+  - Le serveur est maintenant capable de recevoir et de traiter des requêtes HTTP, incluant le parsing de la méthode HTTP (GET, POST, etc.), du chemin, de la version HTTP et des headers.
+  - Les erreurs de parsing sont gérées et les requêtes valides sont traitées pour renvoyer des réponses appropriées.
+  
+### À venir :
+
+- Gérer les différentes méthodes HTTP pour effectuer des actions spécifiques (GET, POST, PUT, DELETE).
+- Servir des fichiers statiques en réponse aux requêtes GET.
+- Générer des réponses HTTP correctes (avec les bons codes de statut et headers).
+- Optimisation de la gestion des requêtes multiples et gestion des erreurs.
