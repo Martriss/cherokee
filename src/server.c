@@ -3,32 +3,44 @@
 #include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
-#include <pthread.h> 
+#include <pthread.h>
 #include "server.h"
 #include "http_parser.h"
+#include "handle_get_request.h"
 
-#define PORT 8080  // Tu peux changer ce port si nécessaire
+#define PORT 8080  // Changer ce port si nécessaire
 
+// Fonction pour gérer les clients
 void *handle_client(void *client_socket) {
     int client_fd = *(int *)client_socket;
     free(client_socket);  // On libère la mémoire allouée pour éviter les fuites
 
     char buffer[BUFFER_SIZE];
     ssize_t bytes_received = recv(client_fd, buffer, BUFFER_SIZE - 1, 0);
-    
+
     if (bytes_received > 0) {
         buffer[bytes_received] = '\0';
-        printf("Client says: %s\n", buffer);
+        printf("Requête reçue :\n%s\n", buffer);
 
-        // Répondre au client
-        char *response = "Hello from Cherokee server!";
-        send(client_fd, response, strlen(response), 0);
+        // Parse la requête HTTP
+        HttpRequest request;
+        if (parse_http_request(buffer, &request) != 0) {
+            // Si parsing échoue, répondre avec une erreur 400
+            send_http_response(client_fd, 400, "Bad Request", "text/plain", "400 Bad Request");
+        } else if (strcmp(request.method, "GET") == 0) {
+            // Gérer la méthode GET
+            handle_get_request(client_fd, &request);
+        } else {
+            // Répondre avec une erreur 501 pour les méthodes non implémentées
+            send_http_response(client_fd, 501, "Not Implemented", "text/plain", "501 Not Implemented");
+        }
     }
 
     close(client_fd);
     return NULL;
 }
 
+// Fonction pour démarrer le serveur
 void start_server() {
     int server_fd, *client_fd;
     struct sockaddr_in server_addr, client_addr;
@@ -65,13 +77,13 @@ void start_server() {
         // 5. Accepter une nouvelle connexion
         client_fd = malloc(sizeof(int));  // On alloue dynamiquement pour éviter des bugs avec les threads
         *client_fd = accept(server_fd, (struct sockaddr *)&client_addr, &addr_len);
-        
+
         if (*client_fd == -1) {
             perror("Accept failed");
             free(client_fd);
             continue;
         }
-        printf("New client connected!\n");
+        printf("Nouveau client connecté !\n");
 
         // 6. Créer un thread pour gérer le client
         pthread_t client_thread;
@@ -80,10 +92,9 @@ void start_server() {
             close(*client_fd);
             free(client_fd);
         }
-        
+
         pthread_detach(client_thread);  // On détache le thread pour éviter de devoir le joindre manuellement
     }
 
     close(server_fd);
 }
-

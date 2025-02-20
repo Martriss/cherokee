@@ -36,6 +36,8 @@ Cela générera un exécutable appelé `cherokee`.
 
 ## Utilisation
 
+### Tester le serveur
+
 Une fois que le projet est compilé, vous pouvez lancer le serveur :
 
 ```bash
@@ -50,36 +52,64 @@ Ouvrez un terminal, puis tapez :
 nc localhost 8080
 ```
 
-Le serveur répondra avec un message comme :
-
-```
-Hello from Cherokee server!
-```
-
-### Tester avec plusieurs clients
-
 Vous pouvez ouvrir plusieurs terminaux et connecter plusieurs clients en même temps pour voir que le serveur gère les requêtes simultanées grâce aux threads.
+
+### Tester le parsing via le test unitaire
+
+Compilez le test_http_parser.
+
+```bash
+make test_parser
+```
+
+Exécutez le test. 
+
+```bash
+./test_parser 
+```
+
+### Tester la méthode GET 
+
+Compilez. 
+```bash
+make
+```
+Lancez le serveur. 
+
+```bash
+./cherokee
+```
+Ouvrez un autre terminal et tapez : 
+
+```bash 
+curl http://localhost:8080/index.html
+```   
 
 ## Architecture du projet
 
 Le projet est divisé en plusieurs fichiers et répertoires pour une meilleure organisation :
 
 ```
-cherokee/
-│── Makefile             # Fichier de compilation
-│── main.c               # Fonction principale du serveur
-├── includes/            # Dossier pour les fichiers d'en-tête
-│   ├── server.h         # Déclarations des fonctions serveur
-│   ├── http_parser.h    # Déclarations des fonctions de parsing HTTP
-├── src/                 # Dossier pour le code source
-│   ├── server.c         # Code du serveur (création de sockets, gestion de clients)
-│   ├── http_parser.c    # Code pour le parsing des requêtes HTTP
-├── tests/               # Dossier pour les tests
-│   ├── test_http_parser.c # Test pour vérifier le parsing des requêtes HTTP
+├── cherokee                 # Binaire du serveur
+├── includes                 # Fichiers d'en-têtes
+│   ├── handle_get_request.h
+│   ├── http_parser.h
+│   └── server.h
+├── main.c                   # Point d'entrée du serveur
+├── Makefile                 # Fichier de build
+├── README.md                # Documentation du projet
+├── src                      # Fichiers source
+│   ├── handle_get_request.c # Gestion des requêtes GET et des réponses HTTP
+│   ├── http_parser.c        # Parser des requêtes HTTP
+│   └── server.c             # Serveur principal (gestion des connexions et des threads)
+├── tests                    # Tests unitaires
+│   └── test_http_parser.c   # Tests pour le parser HTTP
+└── web_root                 # Contenu web
+    ├── index.html           # Page d'accueil de test
 ```
 
 ### Fonctionnalités réalisées :
-
+- **Support de la méthode GET** : Le serveur gère les requêtes GET et retourne les fichiers demandés dans le répertoire `web_root`.
 - **Serveur TCP minimal** utilisant `socket()`, `bind()`, `listen()` et `accept()`.
 - **Gestion des requêtes via des threads** avec `pthread` pour permettre une gestion simultanée des clients.
 - **Parsing des requêtes HTTP** :
@@ -88,7 +118,7 @@ cherokee/
   
 ### À venir :
 
-- Gérer les différentes méthodes HTTP pour effectuer des actions spécifiques (GET, POST, PUT, DELETE).
+- Gérer les différentes méthodes HTTP pour effectuer des actions spécifiques (POST, PUT, DELETE).
 - Servir des fichiers statiques en réponse aux requêtes GET.
 - Générer des réponses HTTP correctes (avec les bons codes de statut et headers).
 - Optimisation de la gestion des requêtes multiples et gestion des erreurs.

@@ -23,6 +23,9 @@ int parse_http_request(const char *request, HttpRequest *http_request) {
         return -1;
     }
 
+    // Ajouter un log pour voir ce qui est reçu
+    printf("Ligne de requête brute : %s\n", line);
+
     // Extraire la méthode, le chemin, et la version HTTP
     char *method = strtok(line, " ");
     char *path = strtok(NULL, " ");
@@ -33,6 +36,9 @@ int parse_http_request(const char *request, HttpRequest *http_request) {
         free(request_copy);
         return -1;
     }
+
+    // Ajouter un log pour voir les valeurs extraites
+    printf("Méthode : %s, Chemin : %s, Version HTTP : %s\n", method, path, version);
 
     // Stocker dans la structure
     strncpy(http_request->method, method, sizeof(http_request->method));
@@ -72,7 +78,7 @@ HttpRequest receive_http_request(int client_socket) {
         exit(EXIT_FAILURE);
     }
 
-    buffer[bytes_received] = '\0';  // Null-terminate the received data
+    buffer[bytes_received] = '\0';  
 
     HttpRequest request;
     if (parse_http_request(buffer, &request) != 0) {
