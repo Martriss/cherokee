@@ -11,3 +11,6 @@
 # Ignore les dossiers de build générés
 build/
 bin/
+
+cherokee
+test_parser
