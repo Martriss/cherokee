@@ -5,24 +5,9 @@
 #include <arpa/inet.h>
 #include "server.h"
 #include "http_parser.h"
+#include "http_response.h"
 
 #define MAX_FILE_SIZE 8192
-
-// Fonction pour envoyer la réponse HTTP
-void send_http_response(int client_fd, int status_code, const char *status_text, const char *content_type, const char *content) {
-    char response[BUFFER_SIZE];
-
-    // Créer le header HTTP
-    snprintf(response, sizeof(response),
-             "HTTP/1.1 %d %s\r\n"
-             "Content-Type: %s\r\n"
-             "Content-Length: %zu\r\n"
-             "Connection: close\r\n\r\n"
-             "%s",
-             status_code, status_text, content_type, strlen(content), content);
-
-    send(client_fd, response, strlen(response), 0);  // Envoi de la réponse
-}
 
 // Fonction pour gérer une requête GET
 void handle_get_request(int client_fd, HttpRequest *request) {

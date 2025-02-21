@@ -85,30 +85,52 @@ Ouvrez un autre terminal et tapez :
 curl http://localhost:8080/index.html
 ```   
 
+### Tester la méthode HEAD 
+
+Compilez. 
+```bash
+make
+```
+Lancez le serveur. 
+
+```bash
+./cherokee
+```
+Ouvrez un autre terminal et tapez : 
+
+```bash 
+curl -I http://localhost:8080/index.html 
+```   
+
+
 ## Architecture du projet
 
 Le projet est divisé en plusieurs fichiers et répertoires pour une meilleure organisation :
 
 ```
-├── cherokee                 # Binaire du serveur
-├── includes                 # Fichiers d'en-têtes
-│   ├── handle_get_request.h
-│   ├── http_parser.h
-│   └── server.h
-├── main.c                   # Point d'entrée du serveur
-├── Makefile                 # Fichier de build
-├── README.md                # Documentation du projet
-├── src                      # Fichiers source
-│   ├── handle_get_request.c # Gestion des requêtes GET et des réponses HTTP
-│   ├── http_parser.c        # Parser des requêtes HTTP
-│   └── server.c             # Serveur principal (gestion des connexions et des threads)
-├── tests                    # Tests unitaires
-│   └── test_http_parser.c   # Tests pour le parser HTTP
-└── web_root                 # Contenu web
-    ├── index.html           # Page d'accueil de test
+├── includes                     # Dossier contenant les fichiers d'en-tête
+│   ├── handle_get_request.h      # Déclarations pour la gestion des requêtes GET
+│   ├── handle_head_request.h     # Déclarations pour la gestion des requêtes HEAD
+│   ├── http_parser.h             # Déclarations pour le parsing des requêtes HTTP
+│   ├── http_response.h           # Déclarations pour l'envoi des réponses HTTP
+│   └── server.h                  # Déclarations pour le serveur et la gestion des connexions
+├── src                          # Dossier contenant le code source
+│   ├── handle_get_request.c      # Implémentation du traitement des requêtes GET
+│   ├── handle_head_request.c     # Implémentation du traitement des requêtes HEAD
+│   ├── http_parser.c             # Implémentation du parsing des requêtes HTTP
+│   ├── http_response.c           # Implémentation de l'envoi des réponses HTTP
+│   └── server.c                  # Implémentation du serveur et de la gestion des connexions
+├── tests                        # Dossier contenant les fichiers de test
+│   ├── test_http_parser.c        # Test du parsing des requêtes HTTP
+├── web_root                     # Dossier contenant les fichiers à servir
+│   └── index.html                # Page HTML de test servie par le serveur
+├── main.c                       # Point d'entrée principal du programme
+├── Makefile                     # Fichier de compilation du projet
+├── README.md                    # Documentation du projet
 ```
 
 ### Fonctionnalités réalisées :
+- **Support de la méthode HEAD** :  Le serveur gère désormais les requêtes HEAD, et retourne uniquement les en-têtes HTTP sans le corps du fichier, à l'exception de la longueur du contenu, tout en respectant les mêmes règles que pour les requêtes GET des fichiers demandés dans le répertoire `web_root`.
 - **Support de la méthode GET** : Le serveur gère les requêtes GET et retourne les fichiers demandés dans le répertoire `web_root`.
 - **Serveur TCP minimal** utilisant `socket()`, `bind()`, `listen()` et `accept()`.
 - **Gestion des requêtes via des threads** avec `pthread` pour permettre une gestion simultanée des clients.
