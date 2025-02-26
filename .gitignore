@@ -11,6 +11,7 @@
 # Ignore les dossiers de build générés
 build/
 bin/
+uploads/
 
 cherokee
 test_parser

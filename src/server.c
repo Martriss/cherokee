@@ -9,6 +9,7 @@
 #include "handle_get_request.h"
 #include "handle_head_request.h"
 #include "http_response.h"
+#include "handle_post_request.h"
 
 
 #define PORT 8080  // Changer ce port si nécessaire
@@ -16,7 +17,7 @@
 // Fonction pour gérer un client
 void *handle_client(void *client_socket) {
     int client_fd = *(int *)client_socket;
-    free(client_socket);  // Libérer la mémoire allouée
+    free(client_socket); 
 
     char buffer[BUFFER_SIZE];
     ssize_t bytes_received = recv(client_fd, buffer, BUFFER_SIZE - 1, 0);
@@ -25,7 +26,6 @@ void *handle_client(void *client_socket) {
         buffer[bytes_received] = '\0';
         printf("Requête reçue :\n%s\n", buffer);
 
-        // Parse la requête HTTP
         HttpRequest request;
         if (parse_http_request(buffer, &request) != 0) {
             send_http_response(client_fd, 400, "Bad Request", "text/plain", "400 Bad Request");
@@ -33,6 +33,8 @@ void *handle_client(void *client_socket) {
             handle_get_request(client_fd, &request);
         } else if (strcmp(request.method, "HEAD") == 0) {
             handle_head_request(client_fd, &request);
+        } else if (strcmp(request.method, "POST") == 0) {
+            handle_post_request(client_fd, &request);
         } else {
             send_http_response(client_fd, 501, "Not Implemented", "text/plain", "501 Not Implemented");
         }
