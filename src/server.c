@@ -8,8 +8,9 @@
 #include "http_parser.h"
 #include "handle_get_request.h"
 #include "handle_head_request.h"
-#include "http_response.h"
+#include "handle_put_request.h"
 #include "handle_post_request.h"
+#include "http_response.h"
 
 
 #define PORT 8080  // Changer ce port si nécessaire
@@ -35,6 +36,8 @@ void *handle_client(void *client_socket) {
             handle_head_request(client_fd, &request);
         } else if (strcmp(request.method, "POST") == 0) {
             handle_post_request(client_fd, &request);
+        } else if (strcmp(request.method, "PUT") == 0) {
+            handle_put_request(client_fd, &request);
         } else {
             send_http_response(client_fd, 501, "Not Implemented", "text/plain", "501 Not Implemented");
         }
