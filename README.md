@@ -61,44 +61,44 @@ Compilez le test_http_parser.
 make test_parser
 ```
 
-Exécutez le test.
+Exécutez le test. 
 
 ```bash
-./test_parser
+./test_parser 
 ```
 
-### Tester la méthode GET
+### Tester la méthode GET 
 
-Compilez.
+Compilez. 
 ```bash
 make
 ```
-Lancez le serveur.
+Lancez le serveur. 
 
 ```bash
 ./cherokee
 ```
-Ouvrez un autre terminal et tapez :
+Ouvrez un autre terminal et tapez : 
 
-```bash
+```bash 
 curl http://localhost:8080/index.html
 ```   
 
-### Tester la méthode HEAD
+### Tester la méthode HEAD 
 
-Compilez.
+Compilez. 
 ```bash
 make
 ```
-Lancez le serveur.
+Lancez le serveur. 
 
 ```bash
 ./cherokee
 ```
-Ouvrez un autre terminal et tapez :
+Ouvrez un autre terminal et tapez : 
 
-```bash
-curl -I http://localhost:8080/index.html
+```bash 
+curl -I http://localhost:8080/index.html 
 ```   
 
 ### Tester la méthode POST
@@ -112,17 +112,33 @@ Lancez le serveur.
 ```bash
 ./cherokee
 ```
-Ouvrez un autre terminal et envoyez des données avec **curl** :
+Ouvrez un autre terminal et tapez :
 
 ```bash
-curl -X POST -H "Content-Type: application/x-www-form-urlencoded" -d "param1=value1&param2=value2" http://localhost:8080
+curl -X POST -d "param1=value1&param2=value2" http://localhost:8080
 ```
 
-Le serveur sauvegardera les données reçues dans le dossier `uploads` sous un fichier nommé `uploaded_data_<timestamp>.txt`. Vous pouvez vérifier le fichier généré :
+### Tester la méthode PUT
+
+Compilez.
+```bash
+make
+```
+Lancez le serveur.
 
 ```bash
-ls uploads/
-cat uploads/uploaded_data_<timestamp>.txt
+./cherokee
+```
+Ouvrez un autre terminal et tapez :
+
+```bash
+# Création d'un fichier
+curl -X PUT -d "Hello World" http://localhost:8080/test.txt
+# Réponse : 201 Created: File created successfully
+
+# Modification du fichier existant
+curl -X PUT -d "New content" http://localhost:8080/test.txt
+# Réponse : 200 OK: File updated successfully
 ```
 
 ## Architecture du projet
@@ -134,6 +150,7 @@ Le projet est divisé en plusieurs fichiers et répertoires pour une meilleure o
 │   ├── handle_get_request.h      # Déclarations pour la gestion des requêtes GET
 │   ├── handle_head_request.h     # Déclarations pour la gestion des requêtes HEAD
 │   ├── handle_post_request.h     # Déclarations pour la gestion des requêtes POST
+│   ├── handle_put_request.h      # Déclarations pour la gestion des requêtes PUT
 │   ├── http_parser.h             # Déclarations pour le parsing des requêtes HTTP
 │   ├── http_response.h           # Déclarations pour l'envoi des réponses HTTP
 │   └── server.h                  # Déclarations pour le serveur et la gestion des connexions
@@ -141,13 +158,12 @@ Le projet est divisé en plusieurs fichiers et répertoires pour une meilleure o
 │   ├── handle_get_request.c      # Implémentation du traitement des requêtes GET
 │   ├── handle_head_request.c     # Implémentation du traitement des requêtes HEAD
 │   ├── handle_post_request.c     # Implémentation du traitement des requêtes POST
+│   ├── handle_put_request.c      # Implémentation du traitement des requêtes PUT
 │   ├── http_parser.c             # Implémentation du parsing des requêtes HTTP
 │   ├── http_response.c           # Implémentation de l'envoi des réponses HTTP
 │   └── server.c                  # Implémentation du serveur et de la gestion des connexions
 ├── tests                        # Dossier contenant les fichiers de test
 │   ├── test_http_parser.c        # Test du parsing des requêtes HTTP
-├── uploads                      # Dossier où sont stockés les fichiers envoyés par POST
-│   └── uploaded_data_<timestamp>.txt
 ├── web_root                     # Dossier contenant les fichiers à servir
 │   └── index.html                # Page HTML de test servie par le serveur
 ├── main.c                       # Point d'entrée principal du programme
@@ -155,16 +171,18 @@ Le projet est divisé en plusieurs fichiers et répertoires pour une meilleure o
 ├── README.md                    # Documentation du projet
 ```
 
-## Fonctionnalités réalisées :
-- **Support de la méthode POST** : Le serveur gère désormais les requêtes POST en sauvegardant les données reçues dans un fichier au sein du répertoire `uploads`, en générant un nom unique basé sur un timestamp.
-- **Support de la méthode HEAD** :  Le serveur gère désormais les requêtes HEAD.
-- **Support de la méthode GET** : Le serveur gère les requêtes GET.
-- **Serveur TCP minimal** avec gestion multi-threading.
-- **Parsing des requêtes HTTP** avec gestion des erreurs.
+### Fonctionnalités réalisées :
+- **Support de la méthode HEAD** : Le serveur retourne uniquement les en-têtes HTTP sans le corps du fichier.
+- **Support de la méthode GET** : Le serveur gère les requêtes GET et retourne les fichiers demandés dans `web_root`.
+- **Support de la méthode POST** : Le serveur traite les données envoyées en POST.
+- **Support de la méthode PUT** :
+  - Création d'un fichier si celui-ci n'existait pas (`201 Created`).
+  - Modification du fichier si déjà existant (`200 OK`).
+- **Serveur TCP multi-threadé** utilisant `pthread` pour gérer plusieurs connexions simultanées.
+- **Parsing des requêtes HTTP** : Méthode, chemin, version HTTP, headers et corps des requêtes.
 
-## À venir :
-
-- Support des méthodes PUT et DELETE.
-- Amélioration des réponses HTTP.
-- Optimisation de la gestion des requêtes.
+### À venir :
+- Support de la méthode DELETE.
+- Servir des fichiers statiques de manière optimisée.
+- Gestion améliorée des erreurs et logs détaillés.
 
