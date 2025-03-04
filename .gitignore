@@ -7,6 +7,7 @@
 
 # Ignore les fichiers de sauvegarde de l'éditeur
 *~
+.vscode/
 
 # Ignore les dossiers de build générés
 build/

@@ -1,5 +1,6 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Werror -g -Iincludes -lpthread
+CFLAGS = -Wall -Wextra -Werror -g -Iincludes
+LDFLAGS = -lpthread
 
 SRC = main.c \
       src/server.c \
@@ -10,20 +11,24 @@ SRC = main.c \
       src/handle_put_request.c \
       src/http_response.c
 
-OBJ = $(SRC:.c=.o)
-
+BUILD_DIR = build
+OBJ = $(SRC:%.c=$(BUILD_DIR)/%.o)
 EXEC = cherokee
 
-all: $(EXEC)
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)/src
+
+all: $(BUILD_DIR) $(EXEC)
 
 $(EXEC): $(OBJ)
-	$(CC) $(CFLAGS) -o $(EXEC) $(OBJ)
+	$(CC) $(CFLAGS) -o $(EXEC) $(OBJ) $(LDFLAGS)
 
-%.o: %.c
+$(BUILD_DIR)/%.o: %.c | $(BUILD_DIR)
+	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJ)
+	rm -rf $(BUILD_DIR)
 
 fclean: clean
 	rm -f $(EXEC)
