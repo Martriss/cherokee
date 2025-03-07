@@ -3,13 +3,13 @@ CFLAGS = -Wall -Wextra -Werror -g -Iincludes
 LDFLAGS = -lpthread
 
 SRC = main.c \
-      src/server.c \
-      src/http_parser.c \
-      src/handle_get_request.c \
-      src/handle_head_request.c \
-      src/handle_post_request.c \
-      src/handle_put_request.c \
-      src/http_response.c
+	src/server.c \
+	src/http_parser.c \
+	src/handle_get_request.c \
+	src/handle_head_request.c \
+	src/handle_post_request.c \
+	src/handle_put_request.c \
+	src/http_response.c
 
 BUILD_DIR = build
 OBJ = $(SRC:%.c=$(BUILD_DIR)/%.o)
@@ -27,6 +27,9 @@ $(EXEC): $(OBJ)
 $(BUILD_DIR)/%.o: %.c | $(BUILD_DIR)
 	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+run: $(EXEC)
+	./$(EXEC)
 
 clean:
 	rm -rf $(BUILD_DIR)
