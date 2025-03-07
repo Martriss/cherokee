@@ -15,10 +15,11 @@ BUILD_DIR = build
 OBJ = $(SRC:%.c=$(BUILD_DIR)/%.o)
 EXEC = cherokee
 
+all: $(BUILD_DIR) $(EXEC)
+
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)/src
 
-all: $(BUILD_DIR) $(EXEC)
 
 $(EXEC): $(OBJ)
 	$(CC) $(CFLAGS) -o $(EXEC) $(OBJ) $(LDFLAGS)
