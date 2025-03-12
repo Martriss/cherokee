@@ -3,7 +3,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include <time.h>  // Ajout pour `time()`
 #include "handle_post_request.h"
 #include "http_response.h"
 
@@ -19,9 +18,9 @@ void handle_post_request(int client_fd, HttpRequest *request) {
     // Créer le dossier 'uploads' si inexistant
     system("mkdir -p uploads");
 
-    // Définir un nom de fichier basé sur un timestamp (ou autre logique)
+    // Définir un nom de fichier basé sur le chemin demandé par le client
     char filename[256];
-    snprintf(filename, sizeof(filename), "uploads/uploaded_data_%ld.txt", time(NULL));
+    snprintf(filename, sizeof(filename), "uploads/%s", request->path + 1); // +1 pour ignorer le '/'
 
     // Ouvrir un fichier en écriture
     int file = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
@@ -36,5 +35,5 @@ void handle_post_request(int client_fd, HttpRequest *request) {
     close(file);
 
     // Répondre avec un message de succès
-    send_http_response(client_fd, 201, "Created", "text/plain", "201 Created: Data saved successfully");
+    send_http_response(client_fd, 201, "Created", "text/plain", "201 Created: File saved successfully");
 }

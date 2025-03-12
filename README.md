@@ -31,88 +31,31 @@ sudo apt-get install build-essential
 make
 ```
 
-Cela générera un exécutable appelé `cherokee`.
+Cela générera un exécutable appelé `cherokee` dans le répertoire principal.
 
 ## Utilisation
 
-### Tester le serveur
-
-Une fois que le projet est compilé, vous pouvez lancer le serveur :
+### Lancer le serveur
 
 ```bash
 ./cherokee
 ```
 
-Le serveur écoutera sur le port **8080** par défaut. Vous pouvez tester le serveur en ouvrant plusieurs terminaux et en utilisant **netcat** (`nc`) pour envoyer des requêtes HTTP :
+Le serveur écoute par défaut sur le port **8080**. Vous pouvez tester les requêtes via `curl` ou `netcat` (`nc`).
 
-Ouvrez un terminal, puis tapez :
-
-```bash
-nc localhost 8080
-```
-
-Vous pouvez ouvrir plusieurs terminaux et connecter plusieurs clients en même temps pour voir que le serveur gère les requêtes simultanées grâce aux threads.
-
-### Tester le parsing via le test unitaire
-
-Compilez le test_http_parser.
+### Tester la méthode GET
 
 ```bash
-make test_parser
-```
-
-Exécutez le test. 
-
-```bash
-./test_parser 
-```
-
-### Tester la méthode GET 
-
-Compilez. 
-```bash
-make
-```
-Lancez le serveur. 
-
-```bash
-./cherokee
-```
-Ouvrez un autre terminal et tapez : 
-
-```bash 
 curl http://localhost:8080/index.html
-```   
-
-### Tester la méthode HEAD 
-
-Compilez. 
-```bash
-make
 ```
-Lancez le serveur. 
+
+### Tester la méthode HEAD
 
 ```bash
-./cherokee
+curl -I http://localhost:8080/index.html
 ```
-Ouvrez un autre terminal et tapez : 
-
-```bash 
-curl -I http://localhost:8080/index.html 
-```   
 
 ### Tester la méthode POST
-
-Compilez.
-```bash
-make
-```
-Lancez le serveur.
-
-```bash
-./cherokee
-```
-Ouvrez un autre terminal et tapez :
 
 ```bash
 curl -X POST -d "param1=value1&param2=value2" http://localhost:8080
@@ -120,69 +63,54 @@ curl -X POST -d "param1=value1&param2=value2" http://localhost:8080
 
 ### Tester la méthode PUT
 
-Compilez.
 ```bash
-make
-```
-Lancez le serveur.
-
-```bash
-./cherokee
-```
-Ouvrez un autre terminal et tapez :
-
-```bash
-# Création d'un fichier
 curl -X PUT -d "Hello World" http://localhost:8080/test.txt
-# Réponse : 201 Created: File created successfully
+curl -X PUT -d "Updated content" http://localhost:8080/test.txt
+```
 
-# Modification du fichier existant
-curl -X PUT -d "New content" http://localhost:8080/test.txt
-# Réponse : 200 OK: File updated successfully
+### Tester la méthode DELETE
+
+```bash
+curl -X DELETE http://localhost:8080/test.txt
+```
+
+### Tester le parsing via le test unitaire
+
+Compilez le test unitaire :
+```bash
+make test_parser
+```
+
+Lancez le test :
+```bash
+./test_parser
 ```
 
 ## Architecture du projet
 
-Le projet est divisé en plusieurs fichiers et répertoires pour une meilleure organisation :
-
 ```
-├── includes                     # Dossier contenant les fichiers d'en-tête
-│   ├── handle_get_request.h      # Déclarations pour la gestion des requêtes GET
-│   ├── handle_head_request.h     # Déclarations pour la gestion des requêtes HEAD
-│   ├── handle_post_request.h     # Déclarations pour la gestion des requêtes POST
-│   ├── handle_put_request.h      # Déclarations pour la gestion des requêtes PUT
-│   ├── http_parser.h             # Déclarations pour le parsing des requêtes HTTP
-│   ├── http_response.h           # Déclarations pour l'envoi des réponses HTTP
-│   └── server.h                  # Déclarations pour le serveur et la gestion des connexions
-├── src                          # Dossier contenant le code source
-│   ├── handle_get_request.c      # Implémentation du traitement des requêtes GET
-│   ├── handle_head_request.c     # Implémentation du traitement des requêtes HEAD
-│   ├── handle_post_request.c     # Implémentation du traitement des requêtes POST
-│   ├── handle_put_request.c      # Implémentation du traitement des requêtes PUT
-│   ├── http_parser.c             # Implémentation du parsing des requêtes HTTP
-│   ├── http_response.c           # Implémentation de l'envoi des réponses HTTP
-│   └── server.c                  # Implémentation du serveur et de la gestion des connexions
-├── tests                        # Dossier contenant les fichiers de test
-│   ├── test_http_parser.c        # Test du parsing des requêtes HTTP
-├── web_root                     # Dossier contenant les fichiers à servir
-│   └── index.html                # Page HTML de test servie par le serveur
-├── main.c                       # Point d'entrée principal du programme
-├── Makefile                     # Fichier de compilation du projet
-├── README.md                    # Documentation du projet
+├── build               # Dossier de compilation
+├── includes            # Fichiers d'en-tête (.h)
+├── src                 # Code source (.c)
+├── tests               # Tests unitaires
+├── uploads             # Fichiers créés via PUT
+├── web_root            # Fichiers statiques à servir (index.html)
+├── Makefile            # Script de compilation
+├── middleware.c        # Middleware pour le traitement des requêtes
+├── main.c              # Point d'entrée du programme
+├── cherokee            # Exécutable généré après compilation
+├── README.md           # Documentation (ce fichier)
 ```
 
-### Fonctionnalités réalisées :
-- **Support de la méthode HEAD** : Le serveur retourne uniquement les en-têtes HTTP sans le corps du fichier.
-- **Support de la méthode GET** : Le serveur gère les requêtes GET et retourne les fichiers demandés dans `web_root`.
-- **Support de la méthode POST** : Le serveur traite les données envoyées en POST.
-- **Support de la méthode PUT** :
-  - Création d'un fichier si celui-ci n'existait pas (`201 Created`).
-  - Modification du fichier si déjà existant (`200 OK`).
-- **Serveur TCP multi-threadé** utilisant `pthread` pour gérer plusieurs connexions simultanées.
-- **Parsing des requêtes HTTP** : Méthode, chemin, version HTTP, headers et corps des requêtes.
+### Fonctionnalités réalisées
+- Méthodes HTTP implémentées : `GET`, `HEAD`, `POST`, `PUT`, `DELETE`
+- Support de la méthode DELETE : Suppression de fichiers existants.
+- Serveur TCP multi-threadé utilisant `pthread`.
+- Parsing des requêtes HTTP (en-têtes, corps, méthodes).
+- Sauvegarde des fichiers envoyés par `PUT` dans le dossier `uploads`.
+- Serveur capable de traiter des connexions simultanées.
 
-### À venir :
-- Support de la méthode DELETE.
-- Servir des fichiers statiques de manière optimisée.
-- Gestion améliorée des erreurs et logs détaillés.
+### À venir
+- Optimisation de la gestion des fichiers statiques.
+- Amélioration de la gestion des erreurs et des logs.
 

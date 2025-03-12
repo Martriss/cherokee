@@ -10,6 +10,7 @@
 #include "handle_head_request.h"
 #include "handle_put_request.h"
 #include "handle_post_request.h"
+#include "handle_delete_request.h"
 #include "http_response.h"
 
 
@@ -38,6 +39,8 @@ void *handle_client(void *client_socket) {
             handle_post_request(client_fd, &request);
         } else if (strcmp(request.method, "PUT") == 0) {
             handle_put_request(client_fd, &request);
+        } else if (strcmp(request.method, "DELETE") == 0) {
+            handle_delete_request(client_fd, &request);
         } else {
             send_http_response(client_fd, 501, "Not Implemented", "text/plain", "501 Not Implemented");
         }

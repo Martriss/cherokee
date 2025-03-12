@@ -9,6 +9,7 @@ SRC = main.c \
 	src/handle_head_request.c \
 	src/handle_post_request.c \
 	src/handle_put_request.c \
+      src/handle_delete_request.c \
 	src/http_response.c
 
 BUILD_DIR = build
