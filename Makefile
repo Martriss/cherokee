@@ -1,41 +1,50 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Werror -g -Iincludes
-LDFLAGS = -lpthread
+CFLAGS = -Wall -Wextra -Werror -pedantic -std=c99 -I./include
+LDFLAGS = -pthread
 
-SRC = main.c \
-	src/server.c \
-	src/http_parser.c \
-	src/handle_get_request.c \
-	src/handle_head_request.c \
-	src/handle_post_request.c \
-	src/handle_put_request.c \
-      src/handle_delete_request.c \
-	src/http_response.c
+SRC_DIR = src
+INCLUDE_DIR = include
+OBJ_DIR = obj
+BIN_DIR = bin
 
-BUILD_DIR = build
-OBJ = $(SRC:%.c=$(BUILD_DIR)/%.o)
-EXEC = cherokee
+# Target executable name
+TARGET = $(BIN_DIR)/server
 
-all: $(BUILD_DIR) $(EXEC)
+# Source files
+SRC_FILES = $(wildcard $(SRC_DIR)/*.c)
 
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)/src
+# Object files
+OBJ_FILES = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRC_FILES))
 
 
-$(EXEC): $(OBJ)
-	$(CC) $(CFLAGS) -o $(EXEC) $(OBJ) $(LDFLAGS)
+.PHONY: all clean test run-tests
 
-$(BUILD_DIR)/%.o: %.c | $(BUILD_DIR)
-	mkdir -p $(dir $@)
+all: directories $(TARGET)
+
+# Create directories if they don't exist
+directories:
+	mkdir -p $(OBJ_DIR) $(BIN_DIR)
+
+# Compile source files to object files
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-run: $(EXEC)
-	./$(EXEC)
+# Link object files to executable
+$(TARGET): $(OBJ_FILES)
+	$(CC) $(CFLAGS) $(OBJ_FILES) -o $(TARGET) $(LDFLAGS)
 
+# Clean up
 clean:
-	rm -rf $(BUILD_DIR)
+	rm -rf $(OBJ_DIR) $(BIN_DIR)
 
-fclean: clean
-	rm -f $(EXEC)
+# Run the server
+run: all
+	$(TARGET)
 
-re: fclean all
+# Debug build
+debug: CFLAGS += -g -DDEBUG
+debug: clean all
+
+# Optimized build
+release: CFLAGS += -O3 -DNDEBUG
+release: clean all

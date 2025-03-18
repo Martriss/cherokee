@@ -1,116 +1,66 @@
-# Cherokee
+# C HTTP Server
 
-## Table des matières
-1. [Prérequis](#prérequis)
-2. [Installation](#installation)
-3. [Utilisation](#utilisation)
-4. [Architecture du projet](#architecture-du-projet)
-5. [Fonctionnalités réalisées](#fonctionnalités-réalisées)
+A simple HTTP server implementation in C, conforming to a simplified version of the HTTP/1.1 protocol as defined in RFC2616.
 
-## Prérequis
+## Features
 
-Avant de commencer à utiliser le projet, assurez-vous que vous avez les éléments suivants installés :
+- Asynchronous handling of multiple client connections using select
+- Support for HTTP methods: GET, HEAD, POST, PUT, DELETE
+- Static file serving with appropriate content types
+- Directory listing
+- Custom route handlers
+- JSON API examples
 
-- **GCC** (compilateur C)
-- **Make** (outil de gestion de compilation)
-- **pthread** (bibliothèque POSIX pour le multi-threading)
-
-Sur une machine Debian/Ubuntu, vous pouvez installer les dépendances avec cette commande :
-
-```bash
-sudo apt-get install build-essential
-```
-
-## Installation
-
-1. Clonez ce projet dans votre répertoire local.
-
-2. Compilez le projet avec la commande `make` :
+## Building
 
 ```bash
 make
 ```
 
-Cela générera un exécutable appelé `cherokee` dans le répertoire principal.
-
-## Utilisation
-
-### Lancer le serveur
+For a debug build with additional information:
 
 ```bash
-./cherokee
+make debug
 ```
 
-Le serveur écoute par défaut sur le port **8080**. Vous pouvez tester les requêtes via `curl` ou `netcat` (`nc`).
-
-### Tester la méthode GET
+For an optimized release build:
 
 ```bash
-curl http://localhost:8080/index.html
+make release
 ```
 
-### Tester la méthode HEAD
+## Running
 
 ```bash
-curl -I http://localhost:8080/index.html
+./bin/server [options]
 ```
 
-### Tester la méthode POST
+Options:
+- `-p, --port PORT` - Port to listen on (default: 8080)
+- `-r, --root DIR` - Root directory for static files (default: ./www)
+- `-h, --help` - Show help message
 
-```bash
-curl -X POST -d "param1=value1&param2=value2" http://localhost:8080
-```
+## API Example
 
-### Tester la méthode PUT
+The server includes an example API endpoints:
 
-```bash
-curl -X PUT -d "Hello World" http://localhost:8080/test.txt
-curl -X PUT -d "Updated content" http://localhost:8080/test.txt
-```
+1. `/api/hello` - Returns a simple JSON greeting message
 
-### Tester la méthode DELETE
+### Testing the API
 
-```bash
-curl -X DELETE http://localhost:8080/test.txt
-```
+You can test the API endpoints using the 'test.sh' script.
 
-### Tester le parsing via le test unitaire
+## Architecture
 
-Compilez le test unitaire :
-```bash
-make test_parser
-```
+The server is designed with these components:
 
-Lancez le test :
-```bash
-./test_parser
-```
+- **Main** - Server configuration and startup
+- **Server** - Core server loop and client handling
+- **HTTP Parser** - Parsing HTTP requests and generating responses
+- **Request Handler** - Routing requests and serving static/dynamic content
 
-## Architecture du projet
+## Performance Considerations
 
-```
-├── build               # Dossier de compilation
-├── includes            # Fichiers d'en-tête (.h)
-├── src                 # Code source (.c)
-├── tests               # Tests unitaires
-├── uploads             # Fichiers créés via PUT
-├── web_root            # Fichiers statiques à servir (index.html)
-├── Makefile            # Script de compilation
-├── middleware.c        # Middleware pour le traitement des requêtes
-├── main.c              # Point d'entrée du programme
-├── cherokee            # Exécutable généré après compilation
-├── README.md           # Documentation (ce fichier)
-```
-
-### Fonctionnalités réalisées
-- Méthodes HTTP implémentées : `GET`, `HEAD`, `POST`, `PUT`, `DELETE`
-- Support de la méthode DELETE : Suppression de fichiers existants.
-- Serveur TCP multi-threadé utilisant `pthread`.
-- Parsing des requêtes HTTP (en-têtes, corps, méthodes).
-- Sauvegarde des fichiers envoyés par `PUT` dans le dossier `uploads`.
-- Serveur capable de traiter des connexions simultanées.
-
-### À venir
-- Optimisation de la gestion des fichiers statiques.
-- Amélioration de la gestion des erreurs et des logs.
-
+- Uses non-blocking I/O with select for handling multiple connections
+- Minimizes memory allocations where possible
+- Implements proper cleanup to prevent resource leaks

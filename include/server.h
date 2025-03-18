@@ -1,0 +1,118 @@
+#ifndef SERVER_H
+#define SERVER_H
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h> // For strcasestr
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/select.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <pthread.h>
+#include <sys/stat.h>
+#include <dirent.h>
+
+#define MAX_CLIENTS 100
+#define BUFFER_SIZE 4096
+#define MAX_PATH_LENGTH 1024
+
+// HTTP Status Codes
+#define HTTP_OK 200
+#define HTTP_CREATED 201
+#define HTTP_ACCEPTED 202
+#define HTTP_NO_CONTENT 204
+#define HTTP_BAD_REQUEST 400
+#define HTTP_UNAUTHORIZED 401
+#define HTTP_FORBIDDEN 403
+#define HTTP_NOT_FOUND 404
+#define HTTP_METHOD_NOT_ALLOWED 405
+#define HTTP_INTERNAL_SERVER_ERROR 500
+#define HTTP_NOT_IMPLEMENTED 501
+
+// HTTP Method types
+typedef enum {
+    GET,
+    HEAD,
+    POST,
+    PUT,
+    DELETE,
+    UNKNOWN
+} http_method_t;
+
+// HTTP request structure
+typedef struct {
+    http_method_t method;
+    char path[MAX_PATH_LENGTH];
+    char version[16];
+    char host[256];
+    char content_type[128];
+    size_t content_length;
+    char *body;
+} http_request_t;
+
+// HTTP response structure
+typedef struct {
+    int status_code;
+    char content_type[128];
+    size_t content_length;
+    char *body;
+} http_response_t;
+
+// Client connection structure
+typedef struct {
+    int socket;
+    struct sockaddr_in address;
+    char buffer[BUFFER_SIZE];
+    size_t buffer_offset;
+    http_request_t request;
+    http_response_t response;
+    int request_complete;
+} client_t;
+
+// Function pointer for request handlers
+typedef void (*request_handler_t)(http_request_t*, http_response_t*);
+
+// Route structure to match URL patterns to handlers
+typedef struct {
+    char pattern[MAX_PATH_LENGTH];
+    request_handler_t handler;
+} route_t;
+
+// Server configuration
+typedef struct {
+    int port;
+    char root_dir[MAX_PATH_LENGTH];
+    route_t *routes;
+    int num_routes;
+} server_config_t;
+
+// Server functions
+int server_init(server_config_t *config);
+int server_run(server_config_t *config);
+int server_cleanup(server_config_t *config);
+
+// HTTP parsing functions
+int parse_http_request(char *buffer, size_t len, http_request_t *request);
+char *get_content_type(const char *path);
+char *get_status_message(int status_code);
+
+// Helper functions
+void set_http_error_response(http_response_t *response, int status_code, const char *content_type, const char *format, ...);
+char *build_full_path(char *buffer, size_t buffer_size, const char *root_dir, const char *path);
+
+// Request handling functions
+void handle_static_file(http_request_t *request, http_response_t *response, const char *root_dir);
+void handle_directory_listing(http_request_t *request, http_response_t *response, const char *root_dir);
+void route_request(http_request_t *request, http_response_t *response, server_config_t *config);
+
+// Client handling functions
+void init_client(client_t *client, int socket, struct sockaddr_in address);
+void handle_client_read(client_t *client, server_config_t *config);
+void handle_client_write(client_t *client);
+void close_client(client_t *client);
+
+#endif /* SERVER_H */
