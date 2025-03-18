@@ -28,12 +28,23 @@ TEST_OBJ_FILES = $(patsubst $(TEST_DIR)/%.c,$(OBJ_DIR)/%.test.o,$(TEST_FILES))
 CRITERION_CFLAGS = $(shell pkg-config --cflags criterion)
 CRITERION_LDFLAGS = $(shell pkg-config --libs criterion)
 
-.PHONY: all clean test run-tests
+.PHONY: all clean test run-tests help
 
-all: directories $(TARGET)
+# Colors for pretty output
+YELLOW := \033[1;33m
+GREEN := \033[1;32m
+RESET := \033[0m
+
+##
+## Main targets
+##
+
+.DEFAULT_GOAL := run
+
+all: directories $(TARGET) ## Build the server application
 
 # Create directories if they don't exist
-directories:
+directories: ## Create necessary directories for build
 	mkdir -p $(OBJ_DIR) $(BIN_DIR) $(TEST_BIN_DIR)
 
 # Compile source files to object files
@@ -55,8 +66,11 @@ $(OBJ_DIR)/%.test.lib.o: $(SRC_DIR)/%.c
 # Build test-specific object files for source code
 TEST_LIB_OBJ_FILES = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.test.lib.o,$(TEST_SRC_FILES))
 
-# Build and run tests
-test: directories $(TEST_OBJ_FILES) $(TEST_LIB_OBJ_FILES)
+##
+## Testing targets
+##
+
+test: directories $(TEST_OBJ_FILES) $(TEST_LIB_OBJ_FILES) ## Build tests
 	@echo "Building tests..."
 	@for test_obj in $(TEST_OBJ_FILES); do \
 		test_name=$$(basename $$test_obj .test.o); \
@@ -64,30 +78,32 @@ test: directories $(TEST_OBJ_FILES) $(TEST_LIB_OBJ_FILES)
 		$(CC) $(CFLAGS) $(CRITERION_CFLAGS) $$test_obj $(TEST_LIB_OBJ_FILES) -o $(TEST_BIN_DIR)/$$test_name $(LDFLAGS) $(CRITERION_LDFLAGS); \
 	done
 
-# Run all tests
-run-tests: test
+run-tests: test ## Build and run all tests
 	@echo "Running tests..."
 	@for test_bin in $(TEST_BIN_DIR)/*; do \
 		echo "Running $$(basename $$test_bin)..."; \
 		$$test_bin || exit 1; \
 	done
 
-# Clean up
-clean:
+##
+## Utility targets
+##
+
+clean: ## Clean all build artifacts
 	rm -rf $(OBJ_DIR) $(BIN_DIR)
 
-# Clean only test files
-clean-tests:
+clean-tests: ## Clean only test artifacts
 	rm -rf $(OBJ_DIR)/*.test.o $(OBJ_DIR)/*.test.lib.o $(TEST_BIN_DIR)
 
-# Run the server
-run: all
+run: all ## Run the server
 	$(TARGET)
 
-# Debug build
-debug: CFLAGS += -g -DDEBUG
+debug: CFLAGS += -g -DDEBUG ## Build with debug symbols
 debug: clean all
 
-# Optimized build
-release: CFLAGS += -O3 -DNDEBUG
+release: CFLAGS += -O3 -DNDEBUG ## Build optimized release version
 release: clean all
+
+help: ## Show this help message
+	@echo "$(GREEN)Available targets:$(RESET)"
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "$(YELLOW)%-20s$(RESET) %s\n", $$1, $$2}'
