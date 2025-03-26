@@ -39,11 +39,6 @@ Test(http_parser, valid_post_request) {
     cr_assert_str_eq(request.version, "HTTP/1.1", "Version should be HTTP/1.1");
     cr_assert_str_eq(request.content_type, "application/json", "Content type should be application/json");
     cr_assert_eq(request.content_length, 16, "Content length should be 16");
-    
-    // Skip body check for now
-    
-    // Cleanup
-    // if (request.body) free(request.body);
 }
 
 // Test parsing an invalid request (missing HTTP version)

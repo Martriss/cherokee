@@ -42,7 +42,7 @@ Test(todo_api, get_todo) {
     
     // Initialiser la requête
     memset(&request, 0, sizeof(request));
-    strcpy(request.path, "/api/todos/1");  // Utiliser ID=1 qui existe dans notre implémentation
+    strcpy(request.path, "/api/todos/1");
     request.method = GET;
     
     // Initialiser la réponse
@@ -127,7 +127,7 @@ Test(todo_api, update_todo) {
     
     // Initialiser la requête
     memset(&request, 0, sizeof(request));
-    strcpy(request.path, "/api/todos/1");  // Utiliser ID=1 qui existe dans notre implémentation
+    strcpy(request.path, "/api/todos/1");
     request.method = PUT;
     request.body = strdup("{\"title\":\"Tâche mise à jour\",\"completed\":true}");
     request.content_length = strlen(request.body);
@@ -159,7 +159,7 @@ Test(todo_api, delete_todo) {
     
     // Initialiser la requête
     memset(&request, 0, sizeof(request));
-    strcpy(request.path, "/api/todos/1");  // Utiliser ID=1 qui existe dans notre implémentation
+    strcpy(request.path, "/api/todos/1");
     request.method = DELETE;
     
     // Initialiser la réponse
