@@ -1,6 +1,6 @@
-# C HTTP Server
+# Cherokee HTTP Server
 
-A simple HTTP server implementation in C, conforming to a simplified version of the HTTP/1.1 protocol as defined in RFC2616.
+A simple HTTP server implementation in C, conforming to a simplified version of the HTTP/1.1 protocol as defined in RFC2616. Includes a practical Todo API example.
 
 ## Features
 
@@ -8,25 +8,17 @@ A simple HTTP server implementation in C, conforming to a simplified version of 
 - Support for HTTP methods: GET, HEAD, POST, PUT, DELETE
 - Static file serving with appropriate content types
 - Directory listing
-- Custom route handlers
-- JSON API examples
+- Custom route handlers and middleware
+- JSON API with full CRUD capabilities
+- Comprehensive documentation via Doxygen
+- Unit and integration testing
 
 ## Building
 
 ```bash
-make
-```
-
-For a debug build with additional information:
-
-```bash
-make debug
-```
-
-For an optimized release build:
-
-```bash
-make release
+make            # Default build
+make debug      # Debug build with additional information
+make release    # Optimized release build
 ```
 
 ## Running
@@ -40,15 +32,49 @@ Options:
 - `-r, --root DIR` - Root directory for static files (default: ./www)
 - `-h, --help` - Show help message
 
-## API Example
+## Todo API
 
-The server includes an example API endpoints:
+The server includes a full RESTful Todo API example:
 
-1. `/api/hello` - Returns a simple JSON greeting message
+- `GET /api/todos` - List all todos
+- `GET /api/todos/{id}` - Get a specific todo by id
+- `POST /api/todos` - Create a new todo
+- `PUT /api/todos/{id}` - Update a todo
+- `DELETE /api/todos/{id}` - Delete a todo
 
 ### Testing the API
 
-You can test the API endpoints using the 'test.sh' script.
+```bash
+# Run all tests
+make run-tests
+
+# Run API tests with curl
+./test.sh
+
+# Check for memory leaks (macOS only)
+./memcheck.sh
+```
+
+## Documentation
+
+Generate and access documentation:
+
+```bash
+# Generate HTML documentation and man pages
+make doc
+
+# Use man pages directly (without installation)
+man -M $(PWD)/doc/man server_run
+
+# Install man pages (requires sudo)
+sudo make install-man
+
+# Setup MANPATH for temporary use
+make setup-manpath
+
+# Clean documentation
+make doc-clean
+```
 
 ## Architecture
 
@@ -58,6 +84,8 @@ The server is designed with these components:
 - **Server** - Core server loop and client handling
 - **HTTP Parser** - Parsing HTTP requests and generating responses
 - **Request Handler** - Routing requests and serving static/dynamic content
+- **API Routes** - Define and manage API endpoints
+- **Todo API** - Implementation of the todo list functionality
 
 ## Performance Considerations
 
