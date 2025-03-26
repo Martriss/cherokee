@@ -129,6 +129,8 @@ void api_todo_create(http_request_t *request, http_response_t *response) {
     if (!request->body || request->content_length == 0) {
         cJSON *error = cJSON_CreateObject();
         cJSON_AddStringToObject(error, "error", "Corps de requête manquant");
+        cJSON_AddNumberToObject(error, "content_length", request->content_length);
+        cJSON_AddStringToObject(error, "content_type", request->content_type);
         
         char *error_str = cJSON_Print(error);
         set_http_error_response(response, HTTP_BAD_REQUEST, "application/json", error_str);
@@ -138,11 +140,30 @@ void api_todo_create(http_request_t *request, http_response_t *response) {
         return;
     }
     
+    // Vérifier si content-type est application/json
+    if (request->content_type[0] != '\0' && 
+        strstr(request->content_type, "application/json") == NULL &&
+        strstr(request->content_type, "json") == NULL) {
+        
+        cJSON *error = cJSON_CreateObject();
+        cJSON_AddStringToObject(error, "error", "Content-Type invalide");
+        
+        char *error_str = cJSON_Print(error);
+        set_http_error_response(response, HTTP_BAD_REQUEST, "application/json", error_str);
+        
+        cJSON_Delete(error);
+        free(error_str);
+        return;
+    }
+    
+    
     // Parser le JSON
     cJSON *json = cJSON_Parse(request->body);
     if (!json) {
         cJSON *error = cJSON_CreateObject();
         cJSON_AddStringToObject(error, "error", "Format JSON invalide");
+        cJSON_AddStringToObject(error, "body", request->body);
+        cJSON_AddStringToObject(error, "parse_error", cJSON_GetErrorPtr() ? cJSON_GetErrorPtr() : "Erreur de parsing inconnue");
         
         char *error_str = cJSON_Print(error);
         set_http_error_response(response, HTTP_BAD_REQUEST, "application/json", error_str);

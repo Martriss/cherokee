@@ -1,13 +1,25 @@
 #include "server.h"
 
 int parse_http_request(char *buffer, size_t len, http_request_t *request) {
+    // Make a copy of the buffer for header parsing
+    // This way strtok_r can modify it without affecting our ability to find the body
+    char *buffer_copy = malloc(len + 1);
+    if (!buffer_copy) {
+        printf("Failed to allocate memory for request parsing\n");
+        return -1;
+    }
+    
+    memcpy(buffer_copy, buffer, len);
+    buffer_copy[len] = '\0';
+    
     char *line, *saveptr1, *saveptr2;
     char *method_str, *path, *version;
     char *header_name, *header_value;
     
     // Parse the first line (request line)
-    line = strtok_r(buffer, "\r\n", &saveptr1);
+    line = strtok_r(buffer_copy, "\r\n", &saveptr1);
     if (!line) {
+        free(buffer_copy);
         return -1;
     }
     
@@ -17,6 +29,7 @@ int parse_http_request(char *buffer, size_t len, http_request_t *request) {
     version = strtok_r(NULL, " ", &saveptr2);
     
     if (!method_str || !path || !version) {
+        free(buffer_copy);
         return -1;
     }
     
@@ -78,27 +91,86 @@ int parse_http_request(char *buffer, size_t len, http_request_t *request) {
     
     // Parse request body if present
     if (request->content_length > 0) {
-        // Find the body (after the empty line)
-        char *body_start = strstr(buffer, "\r\n\r\n");
-        if (!body_start) {
-            body_start = strstr(buffer, "\n\n");
-            if (body_start) {
-                body_start += 2;
+        // Since we're dealing with binary data that might contain null bytes,
+        // We need to manually search for the end of headers
+        
+        // Most HTTP/1.1 requests end headers with \r\n\r\n
+        size_t header_end = 0;
+        for (size_t i = 0; i < len - 3; i++) {
+            if (buffer[i] == '\r' && buffer[i+1] == '\n' && 
+                buffer[i+2] == '\r' && buffer[i+3] == '\n') {
+                header_end = i + 4;  // Skip past \r\n\r\n
+                break;
             }
-        } else {
-            body_start += 4;
         }
         
-        if (body_start && (size_t)(body_start - buffer) < len) {
-            size_t body_len = len - (body_start - buffer);
+        // If \r\n\r\n not found, try \n\n
+        if (header_end == 0) {
+            for (size_t i = 0; i < len - 1; i++) {
+                if (buffer[i] == '\n' && buffer[i+1] == '\n') {
+                    header_end = i + 2;  // Skip past \n\n
+                    break;
+                }
+            }
+        }
+        
+        // If we found the end of headers
+        if (header_end > 0 && header_end < len) {
+            size_t body_len = len - header_end;
+            
             request->body = malloc(body_len + 1);
             if (request->body) {
-                memcpy(request->body, body_start, body_len);
+                memcpy(request->body, buffer + header_end, body_len);
+                request->body[body_len] = '\0';
+            }
+        } else {
+            // When all else fails, try a simpler approach - look for a \n followed by non-whitespace
+            // This handles malformed HTTP requests better
+            for (size_t i = 0; i < len - 1; i++) {
+                if (buffer[i] == '\n' && 
+                    buffer[i+1] != ' ' && buffer[i+1] != '\t' && 
+                    buffer[i+1] != '\r' && buffer[i+1] != '\n') {
+                    
+                    size_t body_start = i + 1;
+                    size_t body_len = len - body_start;
+                    
+                    request->body = malloc(body_len + 1);
+                    if (request->body) {
+                        memcpy(request->body, buffer + body_start, body_len);
+                        request->body[body_len] = '\0';
+                    }
+                    
+                    // We found something, stop looking
+                    goto body_found;
+                }
+            }
+            
+            // Use the entire request as the body - LAST RESORT
+            request->body = malloc(request->content_length + 1);
+            if (request->body) {
+                // Try to skip headers using a simple heuristic
+                size_t start = 0;
+                for (size_t i = 0; i < len && i < 200; i++) {
+                    if (i > 0 && buffer[i-1] == '{' && buffer[i] == '"') {
+                        start = i - 1;
+                        break;
+                    }
+                }
+                
+                size_t body_len = (len - start < request->content_length) ? 
+                                 (len - start) : request->content_length;
+                
+                memcpy(request->body, buffer + start, body_len);
                 request->body[body_len] = '\0';
             }
         }
+        
+        body_found:
+        // Empty statement needed after a label
+        ;
     }
     
+    free(buffer_copy);
     return 0;
 }
 
