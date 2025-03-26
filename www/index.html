@@ -1,14 +1,25 @@
-<html>
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>Cherokee</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List App</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
-
 <body>
-    <h1>Welcome to the Cherokee HTTP Server</h1>
-    <p>This is a test page.</p>
+    <div class="container">
+        <h1>Todo List</h1>
+        
+        <div class="add-todo">
+            <input type="text" id="new-todo" placeholder="Add a new task...">
+            <button id="add-button">Add</button>
+        </div>
+        
+        <ul id="todo-list">
+            <!-- Todo items will be added here by JavaScript -->
+        </ul>
+    </div>
+    
     <script src="/js/script.js"></script>
 </body>
-
 </html>
