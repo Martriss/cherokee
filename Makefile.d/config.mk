@@ -1,6 +1,6 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Werror -pedantic -std=c99 -I./include
-LDFLAGS = -pthread
+CFLAGS = -Wall -Wextra -Werror -pedantic -std=c99 -I./include $(shell pkg-config --cflags libcjson)
+LDFLAGS = -pthread $(shell pkg-config --libs libcjson)
 
 SRC_DIR = src
 INCLUDE_DIR = include

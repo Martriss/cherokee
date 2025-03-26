@@ -28,16 +28,237 @@ char *build_full_path(char *buffer, size_t buffer_size, const char *root_dir, co
     return buffer;
 }
 
+// Les structures path_param_t et path_match_result_t sont maintenant définies dans server.h
+
+/**
+ * Vérifie si un chemin correspond à un motif dynamique et extrait les paramètres
+ *
+ * @param pattern Motif à comparer (peut contenir des segments {param})
+ * @param path Chemin à vérifier
+ * @param result Structure pour stocker le résultat et les paramètres
+ * @return 1 si correspondance, 0 sinon (également stocké dans result->match)
+ */
+int match_dynamic_path_with_params(const char *pattern, const char *path, path_match_result_t *result) {
+    // Validation des entrées
+    if (!pattern || !path || !result) {
+        return 0;
+    }
+    
+    // Initialiser le résultat
+    result->match = 0;
+    result->param_count = 0;
+    
+    // Copier les chaînes car strtok_r va les modifier
+    char pattern_copy[MAX_PATH_LENGTH];
+    char path_copy[MAX_PATH_LENGTH];
+    
+    if (strlen(pattern) >= MAX_PATH_LENGTH || strlen(path) >= MAX_PATH_LENGTH) {
+        return 0; // Chemins trop longs
+    }
+    
+    strncpy(pattern_copy, pattern, MAX_PATH_LENGTH - 1);
+    pattern_copy[MAX_PATH_LENGTH - 1] = '\0';
+    
+    strncpy(path_copy, path, MAX_PATH_LENGTH - 1);
+    path_copy[MAX_PATH_LENGTH - 1] = '\0';
+    
+    char *pattern_part, *path_part;
+    char *pattern_saveptr, *path_saveptr;
+    
+    // Diviser le motif et le chemin en segments avec "/"
+    pattern_part = strtok_r(pattern_copy, "/", &pattern_saveptr);
+    path_part = strtok_r(path_copy, "/", &path_saveptr);
+    
+    // Comparer segment par segment
+    while (pattern_part && path_part) {
+        // Vérifier si c'est un segment paramétré
+        if (pattern_part[0] == '{' && pattern_part[strlen(pattern_part) - 1] == '}') {
+            // Extraire le nom du paramètre (sans les accolades)
+            size_t param_len = strlen(pattern_part) - 2;  // -2 pour les accolades
+            if (param_len == 0 || param_len >= sizeof(result->params[0].name)) {
+                return 0; // Nom de paramètre invalide ou trop long
+            }
+            
+            if (result->param_count >= 8) {
+                return 0; // Trop de paramètres
+            }
+            
+            // Stocker le nom du paramètre (sans les accolades)
+            strncpy(result->params[result->param_count].name, pattern_part + 1, param_len);
+            result->params[result->param_count].name[param_len] = '\0';
+            
+            // Stocker la valeur du paramètre
+            strncpy(result->params[result->param_count].value, path_part, sizeof(result->params[0].value) - 1);
+            result->params[result->param_count].value[sizeof(result->params[0].value) - 1] = '\0';
+            
+            result->param_count++;
+        } else if (strcmp(pattern_part, path_part) != 0) {
+            // Les segments statiques ne correspondent pas
+            return 0;
+        }
+        
+        // Passer au segment suivant
+        pattern_part = strtok_r(NULL, "/", &pattern_saveptr);
+        path_part = strtok_r(NULL, "/", &path_saveptr);
+    }
+    
+    // Si on a parcouru tous les segments, il y a correspondance
+    result->match = (pattern_part == NULL && path_part == NULL) ? 1 : 0;
+    return result->match;
+}
+
+/**
+ * Fonction compatible avec l'ancienne interface pour vérifier
+ * si un chemin correspond à un motif dynamique
+ *
+ * @param pattern Motif à comparer
+ * @param path Chemin à vérifier
+ * @return 1 si correspondance, 0 sinon
+ */
+int match_dynamic_path(const char *pattern, const char *path) {
+    path_match_result_t result;
+    return match_dynamic_path_with_params(pattern, path, &result);
+}
+
+/**
+ * Extrait la valeur d'un paramètre de chemin
+ * Version améliorée utilisant le nouveau système de correspondance
+ *
+ * @param pattern Motif du chemin (ex: "/api/todos/{id}")
+ * @param path Chemin réel (ex: "/api/todos/42")
+ * @param param_name Nom du paramètre à extraire (ex: "id")
+ * @param out_value Buffer pour stocker la valeur
+ * @param out_size Taille du buffer
+ */
+void extract_path_param(const char *pattern, const char *path, const char *param_name, char *out_value, size_t out_size) {
+    // Validation des entrées
+    if (!pattern || !path || !param_name || !out_value || out_size == 0) {
+        if (out_value && out_size > 0) {
+            out_value[0] = '\0';
+        }
+        return;
+    }
+    
+    // Initialiser la valeur de sortie à vide par défaut
+    out_value[0] = '\0';
+    
+    path_match_result_t result;
+    
+    // Essayer de faire correspondre le chemin avec le motif
+    if (!match_dynamic_path_with_params(pattern, path, &result) || !result.match) {
+        return; // Pas de correspondance
+    }
+    
+    // Rechercher le paramètre demandé dans les paramètres extraits
+    for (int i = 0; i < result.param_count; i++) {
+        if (strcmp(result.params[i].name, param_name) == 0) {
+            // Paramètre trouvé, copier sa valeur
+            strncpy(out_value, result.params[i].value, out_size - 1);
+            out_value[out_size - 1] = '\0';
+            return;
+        }
+    }
+    
+    // Si on arrive ici, le paramètre n'a pas été trouvé
+    // (La valeur reste vide)
+}
+
+/**
+ * Fonction principale de routage des requêtes HTTP
+ * Trouve la route appropriée pour une requête et appelle le handler correspondant
+ */
 void route_request(http_request_t *request, http_response_t *response, server_config_t *config) {
+    if (!request || !response || !config || !config->routes) {
+        if (response) {
+            set_http_error_response(response, HTTP_INTERNAL_SERVER_ERROR, "application/json", 
+                "{\"error\":\"Invalid server configuration\",\"status\":\"error\"}");
+        }
+        return;
+    }
+    
     int i;
+    int path_match_found = 0;
+    path_match_result_t match_result;
     
     // Check if the requested path matches any of our custom routes
     for (i = 0; i < config->num_routes; i++) {
-        if (strcmp(request->path, config->routes[i].pattern) == 0) {
-            // Call the handler function for this route
-            config->routes[i].handler(request, response);
-            return;
+        int path_matches = 0;
+        
+        // Vérifier si le chemin correspond au motif de la route
+        if (config->routes[i].type == ROUTE_STATIC) {
+            // Route statique - correspondance exacte
+            path_matches = (strcmp(request->path, config->routes[i].pattern) == 0);
+        } else {
+            // Route dynamique - utiliser notre fonction de correspondance avec paramètres
+            path_matches = match_dynamic_path_with_params(config->routes[i].pattern, request->path, &match_result);
         }
+        
+        if (path_matches) {
+            path_match_found = 1;
+            
+            // Vérifier si la méthode HTTP correspond
+            if (request->method == config->routes[i].method) {
+                // Stocker les paramètres extraits dans la requête pour simplifier l'accès
+                // Note: Nous n'avons pas réellement un endroit pour stocker les paramètres
+                // dans la structure request actuelle. Dans une version future, on pourrait 
+                // ajouter un champ path_params à http_request_t.
+                
+                // Call the handler function for this route
+                config->routes[i].handler(request, response);
+                return;
+            }
+        }
+    }
+    
+    // Si le chemin a été trouvé mais pas la méthode, renvoyer 405 Method Not Allowed
+    if (path_match_found) {
+        // Liste des méthodes supportées (pour améliorer la réponse)
+        char allowed_methods[64] = "";
+        size_t offset = 0;
+        
+        // Construire la liste des méthodes supportées pour ce chemin
+        for (i = 0; i < config->num_routes; i++) {
+            int path_matches = 0;
+            
+            if (config->routes[i].type == ROUTE_STATIC) {
+                path_matches = (strcmp(request->path, config->routes[i].pattern) == 0);
+            } else {
+                path_matches = match_dynamic_path(config->routes[i].pattern, request->path);
+            }
+            
+            if (path_matches) {
+                // Ajouter cette méthode à la liste
+                const char *method_str = NULL;
+                switch(config->routes[i].method) {
+                    case GET: method_str = "GET"; break;
+                    case POST: method_str = "POST"; break;
+                    case PUT: method_str = "PUT"; break;
+                    case DELETE: method_str = "DELETE"; break;
+                    case HEAD: method_str = "HEAD"; break;
+                    default: continue;
+                }
+                
+                // Ajouter la méthode à la liste
+                if (offset > 0 && offset < sizeof(allowed_methods) - 2) {
+                    strcat(allowed_methods, ", ");
+                    offset += 2;
+                }
+                
+                if (offset < sizeof(allowed_methods) - strlen(method_str)) {
+                    strcat(allowed_methods, method_str);
+                    offset += strlen(method_str);
+                }
+            }
+        }
+        
+        // Générer la réponse 405 Method Not Allowed avec la liste des méthodes supportées
+        char error_response[256];
+        snprintf(error_response, sizeof(error_response), 
+                "{\"error\":\"Method not allowed\",\"status\":\"error\",\"allowed\":\"%s\"}", 
+                allowed_methods);
+        
+        set_http_error_response(response, HTTP_METHOD_NOT_ALLOWED, "application/json", error_response);
+        return;
     }
     
     // No custom handler found, treat as static file request

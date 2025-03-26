@@ -1,13 +1,9 @@
 #include "server.h"
+#include "todo_api.h"
+#include "api_routes.h"
 
 // Forward declaration for the helper function
 extern void set_http_error_response(http_response_t *response, int status_code, const char *content_type, const char *format, ...);
-
-// Example custom request handler
-void api_hello_handler(http_request_t *request __attribute__((unused)), http_response_t *response) {
-    set_http_error_response(response, HTTP_OK, "application/json", 
-        "{\"message\": \"Hello, World!\", \"status\": \"success\"}");
-}
 
 
 int main(int argc, char *argv[]) {
@@ -50,21 +46,11 @@ int main(int argc, char *argv[]) {
         }
     }
     
-    // Set up custom routes
-    route_t routes[] = {
-        {"/api/hello", api_hello_handler}
-    };
-    
-    config.num_routes = sizeof(routes) / sizeof(route_t);
-    config.routes = malloc(config.num_routes * sizeof(route_t));
-    
-    if (!config.routes) {
-        perror("Failed to allocate memory for routes");
+    // Initialisation des routes API
+    if (!init_api_routes(&config)) {
+        perror("Failed to initialize API routes");
         return 1;
     }
-    
-    // Copy routes
-    memcpy(config.routes, routes, config.num_routes * sizeof(route_t));
     
     printf("Starting HTTP server on port %d with root directory '%s'\n", config.port, config.root_dir);
     
