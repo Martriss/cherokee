@@ -13,6 +13,7 @@
 build/
 bin/
 uploads/
+doc/
 
 cherokee
 test_parser

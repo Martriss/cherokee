@@ -1,0 +1,48 @@
+# Doxyfile for project documentation
+
+# Project details
+PROJECT_NAME           = "Cherokee"
+PROJECT_BRIEF          = "A simple HTTP server with todo list application"
+OUTPUT_DIRECTORY       = doc
+
+# Input settings
+INPUT                  = include src README.md
+FILE_PATTERNS          = *.c *.h *.md
+RECURSIVE              = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+
+# Output settings
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HTML_OUTPUT            = html
+USE_MDFILE_AS_MAINPAGE = README.md
+
+# Man page generation
+GENERATE_MAN           = YES
+MAN_OUTPUT             = man
+MAN_EXTENSION          = .3
+MAN_SUBDIR             = 
+MAN_LINKS              = YES
+
+# Diagrams and graphs
+HAVE_DOT               = NO
+UML_LOOK               = YES
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO
+
+# Warning settings
+QUIET                  = NO
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+
+# Source browsing
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+
+# Other settings
+OPTIMIZE_OUTPUT_FOR_C  = YES
+ALPHABETICAL_INDEX     = YES
+SEARCHENGINE           = YES
