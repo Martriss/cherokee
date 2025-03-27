@@ -75,31 +75,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Function to toggle todo completion status
-    function toggleTodoCompletion(id, isCompleted) {
-        if (isCompleted) {
-            // If checked, just delete the todo
-            deleteTodo(id);
-        } else {
-            // If unchecked, just update the visual style
-            const todoElement = document.getElementById(`todo-${id}`);
-            const todoText = todoElement.querySelector('.todo-text');
-            todoText.classList.add('completed');
-        }
-    }
-
     // Helper function to append a todo to the DOM
     function appendTodoToDOM(todo) {
         const todoItem = document.createElement('li');
         todoItem.className = 'todo-item';
         todoItem.id = `todo-${todo.id}`;
-
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = false;
-        checkbox.addEventListener('change', () => {
-            toggleTodoCompletion(todo.id, checkbox.checked);
-        });
 
         const todoText = document.createElement('span');
         todoText.className = 'todo-text';
@@ -112,7 +92,6 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteTodo(todo.id);
         });
 
-        todoItem.appendChild(checkbox);
         todoItem.appendChild(todoText);
         todoItem.appendChild(deleteButton);
 
